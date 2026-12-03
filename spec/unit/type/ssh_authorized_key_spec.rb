@@ -93,7 +93,9 @@ describe Puppet::Type.type(:ssh_authorized_key), unless: Puppet.features.microso
         :'ssh-dss-cert-v01@openssh.com',
         :'ecdsa-sha2-nistp256-cert-v01@openssh.com',
         :'ecdsa-sha2-nistp384-cert-v01@openssh.com',
-        :'ecdsa-sha2-nistp521-cert-v01@openssh.com'
+        :'ecdsa-sha2-nistp521-cert-v01@openssh.com',
+        :'ssh-mldsa44-ed25519',
+        :'ssh-mldsa44-ed25519-cert'
       ].each do |keytype|
         it "supports #{keytype}" do
           described_class.new(name: 'whev', type: keytype, user: 'nobody')
