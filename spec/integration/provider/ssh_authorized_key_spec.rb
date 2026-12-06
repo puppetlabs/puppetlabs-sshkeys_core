@@ -182,6 +182,66 @@ describe Puppet::Type.type(:ssh_authorized_key).provider(:parsed), unless: Puppe
     end
   end
 
+  describe 'when setting file ownership and permissions' do
+    let :resource do
+      Puppet::Type.type(:ssh_authorized_key).new(
+        name: 'root@hostname',
+        type: :rsa,
+        key: sample_rsa_keys[0],
+        target: fake_rootfile,
+        user: 'nobody',
+        ensure: :present,
+      )
+    end
+
+    before :each do
+      create_fake_key(:root, sample_lines)
+    end
+
+    it 'uses mode 0600 by default' do
+      expect(File).to receive(:chmod).with(0o600, fake_rootfile)
+      run_in_catalog(resource)
+    end
+
+    it 'uses the given mode' do
+      resource[:mode] = '0644'
+      expect(File).to receive(:chmod).with(0o644, fake_rootfile)
+      run_in_catalog(resource)
+    end
+
+    context 'when drop_privileges is false' do
+      let(:keyfile) { instance_double(File) }
+
+      before :each do
+        resource[:drop_privileges] = false
+        allow_any_instance_of(described_class).to receive(:trusted_path).and_return(true) # rubocop:disable RSpec/AnyInstance
+        allow(File).to receive(:open).and_call_original
+        allow(File).to receive(:open).with(fake_rootfile).and_yield(keyfile)
+      end
+
+      it 'chowns the file to user with mode 0600 by default' do
+        expect(keyfile).to receive(:chown).with(Puppet::Util.uid('nobody'), Puppet::Util.gid('nobody'))
+        expect(keyfile).to receive(:chmod).with(0o600)
+        run_in_catalog(resource)
+      end
+
+      it 'chowns the file to owner with the given mode' do
+        resource[:owner] = 'root'
+        resource[:mode] = '0444'
+        expect(keyfile).to receive(:chown).with(0, Puppet::Util.gid('root'))
+        expect(keyfile).to receive(:chmod).with(0o444)
+        run_in_catalog(resource)
+      end
+
+      it 'fails if owner does not exist' do
+        resource[:owner] = 'no_such_user_xyz'
+        allow(described_class).to receive(:backup_target)
+        expect(File).not_to receive(:open).with(fake_rootfile)
+        expect { resource.provider.flush }.to raise_error(Puppet::Error, %r{Owner 'no_such_user_xyz' does not exist})
+      end
+    end
+  end
+
   describe 'when managing two resource' do
     let :examples do
       resources = []
