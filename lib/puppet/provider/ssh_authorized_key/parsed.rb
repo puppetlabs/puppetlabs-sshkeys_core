@@ -39,7 +39,7 @@ Puppet::Type.type(:ssh_authorized_key).provide(
   end
 
   def file_perm
-    0o600
+    @resource[:mode]
   end
 
   def group_writable_perm
@@ -91,10 +91,12 @@ Puppet::Type.type(:ssh_authorized_key).provide(
     # directory structure is "safe" to write in
     else
       raise Puppet::Error, 'drop_privileges is false but the target path is not trusted' unless trusted_path
+      owner = @resource[:owner] || @resource.should(:user)
+      uid = Puppet::Util.uid(owner)
+      raise Puppet::Error, "Owner '#{owner}' does not exist" unless uid
+      gid = Puppet::Util.gid(owner)
       super
 
-      uid = Puppet::Util.uid(@resource.should(:user))
-      gid = Puppet::Util.gid(@resource.should(:user))
       File.open(target) do |target|
         target.chown(uid, gid)
         target.chmod(file_perm)
