@@ -182,6 +182,44 @@ describe Puppet::Type.type(:ssh_authorized_key).provider(:parsed), unless: Puppe
     end
   end
 
+  describe 'when managing an ssh-mldsa44-ed25519 key' do
+    {
+      'ssh-mldsa44-ed25519' => 'AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTk=',
+      'ssh-mldsa44-ed25519-cert' => 'AAAAGHNzaC1tbGRzYTQ0LWVkMjU1MTktY2VydA==',
+    }.each do |keytype, key|
+      describe "of type #{keytype}" do
+        let :resource do
+          Puppet::Type.type(:ssh_authorized_key).new(
+            name: 'root@hostname',
+            type: keytype,
+            key: key,
+            target: fake_rootfile,
+            user: 'root',
+            options: ['from="192.0.2.1"', 'restrict'],
+            ensure: :present,
+          )
+        end
+
+        let :keyline do
+          "from=\"192.0.2.1\",restrict #{keytype} #{key} root@hostname"
+        end
+
+        it 'adds the key if it is not present' do
+          create_fake_key(:root, sample_lines)
+          run_in_catalog(resource)
+          check_fake_key(:root, sample_lines + [keyline])
+        end
+
+        it 'does not rewrite the file if the key is already present' do
+          expect(described_class).not_to receive(:flush)
+          create_fake_key(:root, sample_lines + [keyline])
+          run_in_catalog(resource)
+          check_fake_key(:root, sample_lines + [keyline])
+        end
+      end
+    end
+  end
+
   describe 'when managing two resource' do
     let :examples do
       resources = []
