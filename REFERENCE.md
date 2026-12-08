@@ -126,7 +126,9 @@ will autorequire this user if it is being managed as a `user` resource.
 The following parameters are available in the `ssh_authorized_key` type.
 
 * [`drop_privileges`](#-ssh_authorized_key--drop_privileges)
+* [`mode`](#-ssh_authorized_key--mode)
 * [`name`](#-ssh_authorized_key--name)
+* [`owner`](#-ssh_authorized_key--owner)
 * [`provider`](#-ssh_authorized_key--provider)
 
 ##### <a name="-ssh_authorized_key--drop_privileges"></a>`drop_privileges`
@@ -140,6 +142,13 @@ permissions as a privileged user.
 
 Default value: `true`
 
+##### <a name="-ssh_authorized_key--mode"></a>`mode`
+
+The permissions of the key file, as an octal string. Applied when the
+file is written.
+
+Default value: `0600`
+
 ##### <a name="-ssh_authorized_key--name"></a>`name`
 
 namevar
@@ -150,6 +159,24 @@ the original comment from the `.pub` file.
 Due to internal limitations, this must be unique across all user accounts;
 if you want to specify one key for multiple users, you must use a different
 comment for each instance.
+
+##### <a name="-ssh_authorized_key--owner"></a>`owner`
+
+The user that owns the key file. Defaults to the `user` attribute.
+Requires `drop_privileges` to be false. Combine with `mode` to manage keys
+that the target user can read but not modify, for example in a central
+`AuthorizedKeysFile` location:
+
+     ssh_authorized_key { 'nick@magpie.example.com':
+       ensure          => present,
+       user            => 'nick',
+       type            => 'ssh-rsa',
+       key             => 'AAAAB3Nza[...]qXfdaQ==',
+       target          => '/etc/ssh/userkeys/nick',
+       drop_privileges => false,
+       owner           => 'root',
+       mode            => '0444',
+     }
 
 ##### <a name="-ssh_authorized_key--provider"></a>`provider`
 

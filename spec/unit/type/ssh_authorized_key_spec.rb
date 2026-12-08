@@ -17,7 +17,7 @@ describe Puppet::Type.type(:ssh_authorized_key), unless: Puppet.features.microso
   end
 
   describe 'when validating attributes' do
-    [:name, :provider, :drop_privileges].each do |param|
+    [:name, :provider, :drop_privileges, :owner, :mode].each do |param|
       it "has a #{param} parameter" do
         expect(described_class.attrtype(param)).to eq :param
       end
@@ -75,6 +75,34 @@ describe Puppet::Type.type(:ssh_authorized_key), unless: Puppet.features.microso
 
       it 'raises an exception on something else' do
         expect { described_class.new(name: 'whev', user: 'nobody', drop_privileges: 'nope') }.to raise_error(Puppet::Error, %r{Invalid value})
+      end
+    end
+
+    describe 'for owner' do
+      it 'is accepted when drop_privileges is false' do
+        expect(described_class.new(name: 'whev', user: 'nobody', drop_privileges: false, owner: 'root')[:owner]).to eq 'root'
+      end
+
+      it 'raises an exception when drop_privileges is true' do
+        expect { described_class.new(name: 'whev', user: 'nobody', owner: 'root') }.to raise_error(Puppet::Error, %r{'owner' requires 'drop_privileges' to be false})
+      end
+    end
+
+    describe 'for mode' do
+      it 'uses 0600 as a default value' do
+        expect(described_class.new(name: 'whev', user: 'nobody')[:mode]).to eq 0o600
+      end
+
+      ['0444', '444', '0644'].each do |value|
+        it "supports #{value}" do
+          expect(described_class.new(name: 'whev', user: 'nobody', mode: value)[:mode]).to eq value.to_i(8)
+        end
+      end
+
+      ['0800', 'rw-r--r--', '00644', 644].each do |value|
+        it "raises an exception on #{value.inspect}" do
+          expect { described_class.new(name: 'whev', user: 'nobody', mode: value) }.to raise_error(Puppet::Error, %r{Mode must be an octal string})
+        end
       end
     end
 

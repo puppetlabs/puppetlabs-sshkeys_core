@@ -61,6 +61,37 @@ module Puppet
       defaultto true
     end
 
+    newparam(:owner) do
+      desc "The user that owns the key file. Defaults to the `user` attribute.
+        Requires `drop_privileges` to be false. Combine with `mode` to manage keys
+        that the target user can read but not modify, for example in a central
+        `AuthorizedKeysFile` location:
+
+             ssh_authorized_key { 'nick@magpie.example.com':
+               ensure          => present,
+               user            => 'nick',
+               type            => 'ssh-rsa',
+               key             => 'AAAAB3Nza[...]qXfdaQ==',
+               target          => '/etc/ssh/userkeys/nick',
+               drop_privileges => false,
+               owner           => 'root',
+               mode            => '0444',
+             }"
+    end
+
+    newparam(:mode) do
+      desc "The permissions of the key file, as an octal string. Applied when the
+        file is written."
+
+      defaultto '0600'
+
+      validate do |value|
+        raise Puppet::Error, _('Mode must be an octal string, e.g. "0600": %{value}') % { value: value.inspect } unless value.is_a?(String) && value.match?(%r{\A0?[0-7]{3}\z})
+      end
+
+      munge { |value| value.to_i(8) }
+    end
+
     newproperty(:type) do
       desc 'The encryption type used.'
 
@@ -157,6 +188,8 @@ module Puppet
     end
 
     validate do
+      raise Puppet::Error, _("Attribute 'owner' requires 'drop_privileges' to be false") if @parameters.include?(:owner) && self[:drop_privileges]
+
       # Go ahead if target attribute is defined
       return if @parameters[:target].shouldorig[0] != :absent
 
