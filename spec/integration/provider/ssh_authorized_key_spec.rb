@@ -217,4 +217,47 @@ describe Puppet::Type.type(:ssh_authorized_key).provider(:parsed), unless: Puppe
       end
     end
   end
+
+  describe 'when the user is created after prefetch' do
+    let :managed_line do
+      "ssh-rsa #{sample_rsa_keys[0]} latecomer@hostname"
+    end
+
+    let :resource do
+      Puppet::Type.type(:ssh_authorized_key).new(
+        name: 'latecomer@hostname',
+        type: :rsa,
+        key: sample_rsa_keys[0],
+        user: 'latecomer',
+        ensure: :present,
+      )
+    end
+
+    before :each do
+      user_exists = false
+      allow(File).to receive(:expand_path).and_call_original
+      allow(File).to receive(:expand_path).with('~latecomer/.ssh/authorized_keys') do
+        raise ArgumentError, "user latecomer doesn't exist" unless user_exists
+        fake_userfile
+      end
+      allow(described_class).to receive(:prefetch).and_wrap_original do |original, *args|
+        original.call(*args).tap { user_exists = true }
+      end
+      allow(Puppet::Util).to receive(:uid).and_call_original
+      allow(Puppet::Util).to receive(:uid).with('latecomer').and_return(Process.euid)
+    end
+
+    it 'does not rewrite the file if the key is already present' do
+      create_fake_key(:user, ['# just a comment', sample_lines[0], managed_line])
+      original_content = File.read(fake_userfile)
+      run_in_catalog(resource)
+      expect(File.read(fake_userfile)).to eq(original_content)
+    end
+
+    it 'keeps existing keys and comments when adding the key' do
+      create_fake_key(:user, ['# just a comment', sample_lines[0]])
+      run_in_catalog(resource)
+      check_fake_key(:user, ['# just a comment', sample_lines[0], managed_line])
+    end
+  end
 end
