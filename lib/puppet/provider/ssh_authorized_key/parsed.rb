@@ -102,6 +102,11 @@ Puppet::Type.type(:ssh_authorized_key).provide(
     end
   end
 
+  def exists?
+    match_record_in_skipped_target
+    super
+  end
+
   # Parse sshv2 option strings, which is a comma-separated list of
   # either key="values" elements or bare-word elements
   def self.parse_options(options)
@@ -134,5 +139,25 @@ Puppet::Type.type(:ssh_authorized_key).provide(
       record[:name] = "#{record[:target]}:unnamed-#{name_index += 1}"
       Puppet.debug("generating name for on-disk ssh_authorized_key #{record[:key]}: #{record[:name]}")
     end
+  end
+
+  def self.prefetch_skipped_target(target)
+    return [] if @target_objects.key?(target)
+
+    records = prefetch_target(target)
+    @records.concat(records)
+    records
+  end
+
+  private
+
+  def match_record_in_skipped_target
+    return if @property_hash[:on_disk]
+
+    target = @resource.should(:target)
+    return unless target
+
+    record = self.class.prefetch_skipped_target(target).find { |r| r[:name] == @resource[:name] }
+    @property_hash = record if record
   end
 end
