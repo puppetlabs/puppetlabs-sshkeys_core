@@ -3,7 +3,7 @@ require 'spec_helper'
 describe 'ssh_authorized_key parsed provider', unless: Puppet.features.microsoft_windows? do
   let(:type) { Puppet::Type.type(:ssh_authorized_key) }
   let(:target) { '/root/.ssh/authorized_keys' }
-  let(:provider) { type.new(name: 'foo@bar', target: target).provider }
+  let(:provider) { type.new(name: 'foo@bar', target:).provider }
 
   after :each do
     type.provider(:parsed).clear
