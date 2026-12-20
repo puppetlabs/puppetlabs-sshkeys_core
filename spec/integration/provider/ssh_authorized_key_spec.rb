@@ -192,7 +192,7 @@ describe Puppet::Type.type(:ssh_authorized_key).provider(:parsed), unless: Puppe
           Puppet::Type.type(:ssh_authorized_key).new(
             name: 'root@hostname',
             type: keytype,
-            key: key,
+            key:,
             target: fake_rootfile,
             user: 'root',
             options: ['from="192.0.2.1"', 'restrict'],
