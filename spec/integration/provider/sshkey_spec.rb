@@ -118,6 +118,7 @@ describe Puppet::Type.type(:sshkey).provider(:parsed), unless: Puppet.features.m
       'ecdsa-sha2-nistp384',
       'ecdsa-sha2-nistp521',
       'ecdsa-sk', 'sk-ecdsa-sha2-nistp256@openssh.com',
+      'ssh-mldsa-44', 'ssh-mldsa-65', 'ssh-mldsa-87', 'ssh-mldsa44-ed25519', 'ssh-mldsa87-p384',
       'ed25519-sk', 'sk-ssh-ed25519@openssh.com'
     ]
     # these types are treated as aliases for sshkey <ahem> type

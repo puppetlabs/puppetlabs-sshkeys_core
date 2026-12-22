@@ -87,6 +87,7 @@ describe Puppet::Type.type(:ssh_authorized_key), unless: Puppet.features.microso
         :'ecdsa-sha2-nistp521',
         :ed25519, :'ssh-ed25519',
         :'ecdsa-sk', :'sk-ecdsa-sha2-nistp256@openssh.com',
+        :'ssh-mldsa-44', :'ssh-mldsa-65', :'ssh-mldsa-87', :'ssh-mldsa44-ed25519', :'ssh-mldsa87-p384',
         :'ed25519-sk', :'sk-ssh-ed25519@openssh.com',
         :'ssh-rsa-cert-v01@openssh.com',
         :'ssh-ed25519-cert-v01@openssh.com',
@@ -97,6 +98,13 @@ describe Puppet::Type.type(:ssh_authorized_key), unless: Puppet.features.microso
       ].each do |keytype|
         it "supports #{keytype}" do
           described_class.new(name: 'whev', type: keytype, user: 'nobody')
+        end
+      end
+
+      %w[ssh-mldsa-44 ssh-mldsa-65 ssh-mldsa-87 ssh-mldsa44-ed25519 ssh-mldsa87-p384].each do |keytype|
+        it "parses #{keytype} with options and a comment" do
+          line = "no-pty #{keytype} AAAA user at host"
+          expect(described_class.keyline_regex.match(line).captures).to eq(['no-pty', keytype, 'AAAA', 'user at host'])
         end
       end
 

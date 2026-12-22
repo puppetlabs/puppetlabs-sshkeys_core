@@ -47,6 +47,15 @@ sshkey { 'github.com':
   key    => 'AAAAB3Nza[...]UFFAaQ==',
 }
 ```
+
+### Post-quantum SSH keys
+
+Both `ssh_authorized_key` and `sshkey` accept ML-DSA keys (`ssh-mldsa-44`,
+`ssh-mldsa-65`, `ssh-mldsa-87`) and composite keys (`ssh-mldsa44-ed25519`,
+`ssh-mldsa87-p384`). Set `type` to the algorithm name from the public key
+and `key` to its Base64 field. The SSH client and server must support the
+chosen algorithm.
+
 <a id="reference"></a>
 ## Reference
 
