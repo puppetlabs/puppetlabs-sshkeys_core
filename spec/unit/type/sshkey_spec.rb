@@ -29,6 +29,7 @@ describe Puppet::Type.type(:sshkey) do
       :'ecdsa-sha2-nistp521',
       :'ssh-ed25519', :ed25519,
       :'ecdsa-sk', :'sk-ecdsa-sha2-nistp256@openssh.com',
+      :'ssh-mldsa-44', :'ssh-mldsa-65', :'ssh-mldsa-87', :'ssh-mldsa44-ed25519', :'ssh-mldsa87-p384',
       :'ed25519-sk', :'sk-ssh-ed25519@openssh.com'
     ].each do |keytype|
       it "supports #{keytype} as a type value" do
